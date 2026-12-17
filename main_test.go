@@ -89,6 +89,15 @@ func TestWorkflow(t *testing.T) {
 	defer backend.Close()
 	t.Setenv("AI_URL", backend.URL)
 	post("ai", a, input{Prompt: "test", Plan: p}, 200)
+	tpl := entry{"0123456789abcdef01234567", "template", 0, false, json.RawMessage(`{"title":"my workout","items":[{"code":"ex_0_1","name":"Dumbbell","sets":3,"reps":10,"restSeconds":90}]}`)}
+	push(tpl, 200)
+	if !bytes.Contains(post("sync", a, input{}, 200), []byte("my workout")) || bytes.Contains(post("sync", b, input{}, 200), []byte("my workout")) {
+		t.Fatal("template sync isolation")
+	}
+	tpl.Rev = 1
+	tpl.Deleted = true
+	tpl.Value = nil
+	push(tpl, 200)
 	post("logout", a, input{}, 200)
 	post("sync", a, input{}, 401)
 }

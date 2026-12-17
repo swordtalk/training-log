@@ -11,7 +11,7 @@ out = root/'out'
 out.mkdir(exist_ok=True)
 key = Path(os.environ.get('SIGNING_KEY',out/'local.jks')).resolve()
 password = out/'local.password'
-apk = out/'training-log-0.1.0-alpha.apk'
+apk = out/'training-log-0.2.0-alpha.apk'
 
 def run(*args):
     def short(s):

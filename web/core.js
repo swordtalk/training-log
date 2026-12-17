@@ -95,7 +95,7 @@ async function sync(manual=false){
  statusText=''
  if(manual)toast('已同步')
  }catch(e){if(cfg===auth){statusText=e.message==='Failed to fetch'?'连接中断，已保存在本机':e.message;if(manual)toast(statusText)}}
- finally{syncing=false;if(cfg===auth&&!$('modal').open&&!db.draft&&!document.querySelector('input:focus,textarea:focus'))render();if($('syncinfo'))$('syncinfo').textContent=syncInfo()}
+ finally{syncing=false;if(cfg===auth&&!$('modal').open&&!db.draft&&tab!==1&&!document.querySelector('input:focus,textarea:focus'))render();if($('syncinfo'))$('syncinfo').textContent=syncInfo()}
 }
 function localStorageRows(){return JSON.stringify(load().rows)}
 function syncInfo(){

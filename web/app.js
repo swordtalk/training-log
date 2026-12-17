@@ -14,8 +14,8 @@ function btn(t,fn,c=''){
 }
 const field=(label,id,v='',type='text',attr='')=>`<label>${label}<input id="${id}" type="${type}" value="${esc(v)}" ${attr}></label>`
 function toast(msg){$('toast').textContent=msg;clearTimeout(notice);notice=setTimeout(()=>$('toast').textContent='',3500)}
-function closeModal(){if($('modal').open)$('modal').close();$('modal').innerHTML=''}
-function modal(title,html){$('modal').innerHTML=`<div class="between"><h2>${esc(title)}</h2>${btn('×',closeModal,'x')}</div>`+html;if(!$('modal').open)$('modal').showModal();$('modal').scrollTop=0}
+function closeModal(){resetPicker();if($('modal').open)$('modal').close();$('modal').innerHTML=''}
+function modal(title,html){resetPicker();$('modal').innerHTML=`<div class="between"><h2>${esc(title)}</h2>${btn('×',closeModal,'x')}</div>`+html;if(!$('modal').open)$('modal').showModal();$('modal').scrollTop=0}
 function ask(title,tip,ok,label='确认'){modal(title,`<p>${esc(tip)}</p>${btn(label,()=>{closeModal();return ok()},'solid wide')}`)}
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b||b.disabled)return
@@ -30,6 +30,8 @@ function render(){
  $('nav').innerHTML=titles.map((x,i)=>btn(icon(i)+x,()=>go(i),i===tab?'on':'')).join('')
  $('app').innerHTML=[home,catalogPage,calendar,stats,profilePage][tab]()
  if(tab===1)fillLibrary()
+ releaseMotion()
+ updateRest()
  tick()
 }
 function current(){
@@ -48,7 +50,7 @@ function home(){
  </div><div class="shortcuts">${btn('✦　AI 编排',()=>ai(p),'accent')}${btn('＋　新建计划',()=>editPlan({plan:{...seed(),title:'新计划',sessions:[]},start:monday(date())}))}${btn('↓　导入计划',importPlan)}${btn('▤　计划广场',library)}</div></div>
  <div class="tabs">${['计划','动作模板','我的计划'].map(x=>btn(x,()=>{mode=x;render()},mode===x?'sel':'')).join('')}</div>
  ${mode==='我的计划'?list.map(x=>btn(`<b>${esc(x.plan.title)}</b><small>${esc(x.start)} · ${x.plan.weeks} 周</small>`,()=>{planID=x.id;mode='计划';render()},'card row')).join('')||empty('保存或导入计划后，可在这里切换。'):
- mode==='动作模板'?seed().sessions.map(c=>courseCard(c)).join('')+btn('从最近一次训练创建模板',fromRecent,'card row'):
+ mode==='动作模板'?templateShelf():
  `<div class="card"><div class="between"><div><h2>${esc(p.plan.title)}</h2><small>${p.id?'我的计划':'内置示例'} · ${esc(p.start)} 起 · ${p.plan.weeks} 周</small></div>${btn('编辑计划',()=>editPlan(p),'pale')}</div>
  <div class="tools">${btn('导出',()=>download('plan',p.plan))}${btn('发布',()=>publish(p))}${btn('AI 修改',()=>ai(p))}${p.prev?btn('撤销修改',()=>preview(p.prev,p,'恢复上一版本')):''}${p.id?btn('删除',()=>ask('删除计划','历史训练不会删除。',()=>{remove(p.id);planID='';render()}),'red'):''}</div></div>
  <div class="grid">${p.plan.sessions.map(c=>courseCard(c,p)).join('')}</div>`}
@@ -67,41 +69,33 @@ function makeMove(x){
 function start(s,day=date()){
  if(db.draft){toast('请先完成当前训练');go(0);return}
  db.draft={title:s?.title||'自由训练',date:day,start:Date.now(),pauseMs:0,moves:s?s.items.map(makeMove):[]}
- persist();go(0);if(!s)picker(x=>{db.draft.moves.push(makeMove(exItem(x.name)));persist();render()})
+ persist();go(0);if(!s)pickTraining()
 }
 function updateDraft(){persist();const sum=$('vol');if(sum)sum.textContent=workSets(db.draft).length+' 组 · '+fmtNum(volume(db.draft))+' kg'}
-function tick(){
- let w=db.draft;if(!w||!$('clock'))return
- $('clock').textContent=fmt(duration(w))
- const rest=Math.ceil((w.until-Date.now())/1000)
- $('rest').hidden=!(rest>0);$('seconds').textContent=rest>0?rest:''
-}
-setInterval(tick,500)
 function training(){
  let w=db.draft
  return `<div class="between"><h1>${w.id?'修订记录':'训练中'}</h1>${btn('放弃',()=>ask('放弃本次修改？','未保存的本次内容将丢弃。',()=>{db.draft=null;persist();render()}),'red')}</div>
  <div class="card"><div class="between"><div><h2 id="clock"></h2><small id="vol">${workSets(w).length} 组 · ${fmtNum(volume(w))} kg</small></div>
- ${w.id?'':btn(w.paused?'继续':'暂停',()=>{if(w.paused){w.pauseMs+=Date.now()-w.paused;w.paused=0}else w.paused=Date.now();persist();render()},'pale')}</div>
+ ${w.id?'':btn(w.paused?'继续':'暂停',()=>{togglePause(w);persist();render()},'pale')}</div>
  <div class="split">${field('训练名称','wtitle',w.title)}${field('日期','wdate',w.date,'date')}</div></div>
- <div id="rest" hidden>组间休息　<b id="seconds"></b> 秒　${btn('跳过',()=>{w.until=0;persist();tick()})}</div>
- <div class="grid">${w.moves.map((m,i)=>`<div class="card"><div class="between"><h3>${esc(m.name)}</h3>${btn('移除',()=>ask('移除动作？',m.name,()=>{w.moves.splice(i,1);persist();render()}),'red')}</div>
+ <div class="grid">${w.moves.map((m,i)=>`<div class="card"><div class="between"><h3>${esc(m.name)}</h3>${btn('移除',()=>ask('移除动作？',m.name,()=>{m.sets.forEach(r=>cancelSource(w,r));w.moves.splice(i,1);persist();render()}),'red')}</div>
  <div class="set muted"><span>组</span><span>上次</span><span>${m.timed?'计时':'总 kg'}</span><span>${m.timed?'秒':'次数'}</span><span>完成</span></div>
- ${m.sets.map((r,j)=>`<div class="set ${r.done?'checked':''}">${btn(r.warm?'热':j+1,()=>{r.warm=!r.warm;persist();render()})}<span>${esc(r.prev)}</span>
+ ${m.sets.map((r,j)=>`<div class="set ${r.done?'checked':''}" data-row="${i}-${j}">${btn(r.warm?'热':j+1,()=>{r.warm=!r.warm;persist();render()})}<span>${esc(r.prev)}</span>
  ${m.timed?'—':setInput(i,j,'kg',r.kg)}${setInput(i,j,'n',r.n)}
  ${btn(r.done?'✓':'○',()=>{
  if(!(Number.isInteger(+r.n)&&+r.n>0&&+r.n<=86400&&+r.kg>=0&&+r.kg<10000))throw Error('请检查次数和重量')
- r.done=!r.done;w.until=r.done&&!w.id?Date.now()+m.rest*1000:0;persist();render()
+ r.done=!r.done;onChecked(w,m,r);persist();render()
  },'check')}</div>`).join('')}
  <div class="tools">${btn('＋ 添加组',()=>{m.sets.push({...m.sets.at(-1),done:false,prev:'—'});persist();render()})}
- ${m.sets.length>1?btn('减一组',()=>{if(!m.sets.at(-1).done||confirm('移除最后一组？')){m.sets.pop();persist();render()}}):''}
- ${btn('休息 '+Number(m.rest)+'s',()=>{const n=prompt('组间休息秒数',m.rest);if(n!==null&&Number.isInteger(+n)&&+n>=0&&+n<=3600){m.rest=+n;persist();render()}})}</div></div>`).join('')}</div>
- <p class="hint">点组号标记热身。自重动作重量留空。修改数字后请重新勾选。</p>
- <div class="bottom">${btn('＋ 添加动作',()=>picker(x=>{w.moves.push(makeMove(exItem(x.name)));persist();render()}),'pale')}${btn('结束并保存',complete,'solid')}</div>`
+ ${m.sets.length>1?btn('减一组',()=>{if(!m.sets.at(-1).done||confirm('移除最后一组？')){cancelSource(w,m.sets.pop());persist();render()}}):''}
+ ${btn('休息 '+Number(m.rest)+'s',()=>restSettings(m))}</div></div>`).join('')}</div>
+ <p class="hint">点数字可修改或向上下组填值。点组号标记热身，修改后请重新勾选。</p>
+ ${w.moves.length?btn('保存为动作模板',()=>templateFrom(w),'pale wide'):''}
+ <div class="bottom">${btn('＋ 添加动作',pickTraining,'pale')}${btn('结束并保存',complete,'solid')}</div>`
 }
-function setInput(i,j,k,v){return `<input type="number" inputmode="${k==='n'?'numeric':'decimal'}" aria-label="第${j+1}组${k==='n'?'次数或秒数':'重量'}" data-set="${i},${j},${k}" value="${esc(v)}">`}
 document.addEventListener('input',e=>{
  let t=e.target,w=db.draft;if(!w)return
- if(t.dataset.set){const [i,j,k]=t.dataset.set.split(','),r=w.moves[i].sets[j];r[k]=t.value;r.done=false;t.parentNode.classList.remove('checked');t.parentNode.querySelector('.check').textContent='○';w.until=0}
+ if(t.dataset.set){editSet(t);return}
  else if(t.id==='wtitle')w.title=t.value
  else if(t.id==='wdate')w.date=t.value
  else return
@@ -116,23 +110,15 @@ function complete(){
  if(w.id&&db.rows[w.id]?.Rev!==w.base)throw Error('原记录在其他设备上有变动，请核对后重新编辑')
  w.moves=w.moves.map(m=>({...m,sets:m.sets.filter(r=>r.done)})).filter(m=>m.sets.length)
  w.duration=Math.round(min*60);selected=w.date;month=selected.slice(0,7);db.draft=null
- const {id,base,...record}=w;put('workout',record,id);go(2);toast('已保存到日历')
+ const {id,base,until,restSpan,restSource,...record}=w;put('workout',record,id);go(2);toast('已保存到日历')
  },'solid wide')}`)
 }
 
-function catalogPage(){return `<div class="between"><h1>动作库</h1>${btn('＋ 自建动作',newExercise,'pale')}</div>${libraryUI()}`}
-function libraryUI(){return `<input id="search" placeholder="搜索动作或器械" value="${esc(search)}"><div class="tabs">${['',...catalog.map(c=>c[0])].map(k=>btn(k||'全部',()=>{filter=k;fillLibrary();document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('sel',b.textContent===(k||'全部')))},filter===k?'sel':'')).join('')}</div><div class="grid" id="matches"></div>`}
-let choose
-function fillLibrary(){
- $('search').oninput=e=>{search=e.target.value;fillLibrary()}
- $('matches').innerHTML=exercises().filter(x=>(!filter||filter===x.part)&&x.name.includes(search.trim())).map(x=>btn(`<i>${esc(x.part)}</i><b>${esc(x.name)}</b><span>＋</span>`,()=>$('modal').open?choose(x):ask(x.name,db.draft?'加入当前训练':'用这个动作开始训练',()=>{if(!db.draft)start({title:x.name,items:[exItem(x.name)]});else{db.draft.moves.push(makeMove(exItem(x.name)));persist();go(0)}}),'card exercise')).join('')||empty('没有匹配的动作')
-}
-function picker(fn){choose=fn;search=filter='';modal('选择动作',libraryUI());fillLibrary()}
 function newExercise(){
- modal('自建动作',field('动作名','name')+`<select id="part">${catalog.map(c=>'<option>'+c[0]+'</option>').join('')}</select>`+btn('添加',()=>{
+ modal('自建动作',field('动作名','name')+`<label>动态示意（可选）<select id="motionName"><option value="">暂无示意</option>${builtin.map(x=>'<option>'+esc(x.name)+'</option>').join('')}</select></label>`+`<select id="part">${catalog.map(c=>'<option>'+c[0]+'</option>').join('')}</select>`+btn('添加',()=>{
  const name=$('name').value.trim(),part=$('part').value
  if(!name||name.length>60||exercises().some(e=>e.name===name))throw Error('名称为空、过长或已存在')
- put('exercise',{name,part,code:'custom_'+uid(),timed:part==='有氧'});filter=search='';render()
+ put('exercise',{name,part,motion:$('motionName').value,code:'custom_'+uid(),timed:part==='有氧'});filter=search='';render()
  },'solid wide'))
 }
 function calendar(){
@@ -184,16 +170,11 @@ function editPlan(p){
  function show(){
  modal('编辑课程',field('课程名称','ct',s.title)+`<div class="split">${field('第几周','cw',s.week,'number')}${field('星期几（1–7）','cd',s.day,'number')}</div>`+
  s.items.map((m,j)=>`<div class="line"><b>${esc(m.name)}</b>${btn('上移',()=>{if(j){s.items.splice(j,1);s.items.splice(j-1,0,m);show()}})}${btn('移除',()=>{s.items.splice(j,1);show()},'red')}</div><div class="split">${field('组','s'+j,m.sets,'number')}${field(m.seconds?'秒':'次','r'+j,m.seconds||m.reps,'number')}${field('休息秒数','t'+j,m.restSeconds,'number')}</div>`).join('')+
- btn('＋ 选择动作',()=>picker(a=>{s.items.push(exItem(a.name));show()}),'pale wide')+btn('应用到草稿',()=>{validate({...x,sessions:[s]});x.sessions[i]=s;draw()},'solid wide')+btn('返回计划',draw,'wide'))
+ btn('＋ 选择动作',()=>picker(items=>{s.items.push(...items);show()},show,32-s.items.length),'pale wide')+btn('应用到草稿',()=>{validate({...x,sessions:[s]});x.sessions[i]=s;draw()},'solid wide')+btn('返回计划',draw,'wide'))
  $('ct').oninput=e=>s.title=e.target.value;$('cw').oninput=e=>s.week=+e.target.value;$('cd').oninput=e=>s.day=+e.target.value
  s.items.forEach((m,j)=>{const key=m.seconds?'seconds':'reps';$('s'+j).oninput=e=>m.sets=+e.target.value;$('r'+j).oninput=e=>m[key]=+e.target.value;$('t'+j).oninput=e=>m.restSeconds=+e.target.value})
  }show()
  }draw()
-}
-function fromRecent(){
- const w=historyRows()[0];if(!w)throw Error('请先完成一次训练')
- const items=w.moves.map(m=>({name:m.name,code:m.code,sets:m.sets.length,restSeconds:m.rest,...(m.timed?{seconds:+m.sets[0].n}:{reps:+m.sets[0].n})}))
- preview({...seed(),title:w.title,sessions:[{title:w.title,week:1,day:1,items}]},null,'单课模板 · 使用每项首组目标')
 }
 function planHTML(p){return p.sessions.map(s=>`<h3>第 ${s.week} 周 · 周${week[s.day]}　${esc(s.title)}</h3>${details(s)}`).join('')}
 function preview(x,p,title,proposal){
@@ -252,7 +233,7 @@ function profilePage(){
  ${btn('导入备份（仅补充缺少的记录）',restore,'wide')}</div>
  <div class="card"><h3>计划工具</h3>${btn('AI 编排',()=>ai(current()),'wide pale')}${btn('导入计划',importPlan,'wide')}
  ${auth?btn('外部 Agent 授权',agentKey,'wide'):''}</div>
- <div class="card"><h3>关于训练簿</h3><p>v0.1.0 α　·　个人自托管</p><small>本机可离线使用。联网后自动尝试同步，训练草稿只保留在开练设备。卸载应用或清除浏览数据前请备份。</small></div></div>`
+ <div class="card"><h3>关于训练簿</h3><p>v0.2.0 α　·　个人自托管</p><small>本机可离线使用。联网后自动尝试同步，训练草稿只保留在开练设备。卸载应用或清除浏览数据前请备份。</small></div></div>`
 }
 function login(){
  const native=location.hostname==='appassets.androidplatform.net'
@@ -263,13 +244,13 @@ function login(){
  if(native&&(!url.startsWith('https://')||new URL(url).origin!==url))throw Error('请填写 HTTPS 站点地址，不含路径')
  let user=$('user').value.trim(),merge=$('merge').checked
  let r=await call('login',{User:user,Password:$('pass').value},{url})
- const local=db;auth={url,user,token:r.token};localStorage.setItem('tl.auth',JSON.stringify(auth));db=load()
+ const local=db;selection.clear();auth={url,user,token:r.token};localStorage.setItem('tl.auth',JSON.stringify(auth));db=load()
  if(merge)for(const row of Object.values(local.rows))if(!row.Deleted&&!db.rows[row.ID])put(row.Kind,row.Value,row.ID)
  statusText='';planID='';render();await sync(true)
  },'solid wide'))
 }
 function logout(){ask('退出登录','该账号的本机记录和待同步数据将保留至下次登录。',async()=>{
- let cfg=auth;localStorage.removeItem('tl.auth');auth=null;db=load();conflicts=[];statusText='';planID='';render()
+ let cfg=auth;localStorage.removeItem('tl.auth');auth=null;db=load();selection.clear();conflicts=[];statusText='';planID='';render()
  try{await call('logout',{},cfg)}catch{toast('本机已退出，服务器会话尚未失效')}
 })}
 function restore(){
@@ -279,8 +260,9 @@ function restore(){
  if(obj.type!=='tl-backup-1'||!Array.isArray(obj.records))throw Error('文件不是训练簿备份')
  const records=obj.records.filter(x=>!Object.hasOwn(db.rows,x.ID))
  for(const r of records){
- if(!/^[a-f0-9]{24}$/.test(r.ID)||!['plan','workout','exercise','body','proposal'].includes(r.Kind)||!r.Value)throw Error('备份格式错误')
+ if(!/^[a-f0-9]{24}$/.test(r.ID)||!['plan','workout','exercise','body','proposal','template'].includes(r.Kind)||!r.Value)throw Error('备份格式错误')
  if(['plan','proposal'].includes(r.Kind))validate(r.Value.plan)
+ if(r.Kind==='template')validateTemplate(r.Value)
  if(r.Kind==='plan'){
    if(!/^\d{4}-\d{2}-\d{2}$/.test(r.Value.start)||isNaN(Date.parse(r.Value.start)))throw Error('无效计划日期')
    if(r.Value.prev)validate(r.Value.prev)

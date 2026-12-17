@@ -388,7 +388,7 @@ func api(w http.ResponseWriter, r *http.Request) {
 }
 func allowed(k string) bool {
 	switch k {
-	case "plan", "workout", "body", "exercise", "proposal", "goal":
+	case "plan", "workout", "body", "exercise", "proposal", "goal", "template":
 		return true
 	}
 	return false

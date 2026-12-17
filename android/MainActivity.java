@@ -38,7 +38,7 @@ public final class MainActivity extends Activity {
                 String url=r.getUrl().toString();
                 if(!url.startsWith(ROOT))return null;
                 String file=url.substring(ROOT.length());
-                if(!file.matches("index[.]html|style[.]css|app[.]js|core[.]js"))
+                if(!file.matches("index[.]html|style[.]css|app[.]js|core[.]js|studio[.]js|motion[.]js|studio[.]css"))
                     return new WebResourceResponse("text/plain","utf-8",null);
                 String type=file.endsWith("js")?"application/javascript":file.endsWith("css")?"text/css":"text/html";
                 try{
@@ -86,6 +86,6 @@ public final class MainActivity extends Activity {
         }
     }
     @Override public void onBackPressed(){
-        view.evaluateJavascript("if(document.querySelector('dialog[open]'))closeModal();else if(tab!==0)go(0);else if(confirm('训练会保留。要返回桌面吗？'))'exit'",v->{if("\"exit\"".equals(v))moveTaskToBack(true);});
+        view.evaluateJavascript("if(document.getElementById('study').open)document.getElementById('study').close();else if(document.querySelector('dialog[open]'))document.querySelector('#modal .x').click();else if(tab!==0)go(0);else if(confirm('训练会保留。要返回桌面吗？'))'exit'",v->{if("\"exit\"".equals(v))moveTaskToBack(true);});
     }
 }

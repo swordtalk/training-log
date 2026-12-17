@@ -1,0 +1,60 @@
+/* Catalog and selection */
+#matches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-bottom:10px}
+.moveCard{background:#fff;border:2px solid transparent;border-radius:18px;overflow:hidden;box-shadow:0 3px 12px #20397108}
+.moveCard:has([aria-pressed=true]){border-color:#416dc2;background:#f5f9ff}
+.demo,.noArt{position:relative;display:block;width:100%;padding:0;background:linear-gradient(165deg,#f9fbfe,#f1f5fb);border-radius:16px 16px 0 0}
+.noArt{aspect-ratio:210/156;display:grid;place-items:center;color:var(--sub);font-size:13px}
+canvas{display:block;width:100%;height:auto}
+.demo small,.demo i{position:absolute;top:6px;color:#536a90}
+.demo small{left:9px;font-size:11px}
+.demo i{right:7px;width:21px;height:21px;border-radius:7px;background:#fff;font-size:16px}
+.selectMove{width:100%;border-radius:0;display:flex;justify-content:space-between;align-items:center;gap:3px;text-align:left;padding:11px 9px;font-size:14px}
+.selectMove span{color:var(--blue);background:var(--pale);font-size:16px;border-radius:50%;min-width:29px;height:29px;display:grid;place-items:center}
+.selectMove[aria-pressed=true] span{background:var(--blue);color:white}
+#pickFooter{position:sticky;bottom:calc(78px + env(safe-area-inset-bottom));z-index:3;display:flex;align-items:center;background:white;gap:4px;border-radius:16px;box-shadow:0 0 22px #152a5117;padding:8px}
+#pickCount{padding-left:7px;font-weight:700;font-size:14px;margin-right:auto}
+#modal #pickFooter{bottom:-16px}
+#modal #parts{gap:5px}
+#modal #matches{gap:7px}
+#modal:has(#matches){width:min(680px,96%);height:88vh}
+#study canvas{background:#f2f6fd;border-radius:18px;margin:10px auto}
+body:has(dialog[open]){overflow:hidden}
+.template small{white-space:nowrap}
+.template .between{flex-wrap:wrap;gap:3px}
+.template p{font-size:14px;margin:12px 0}
+.templateEdit{margin:12px 0;padding:10px;background:#f5f8fd;border-radius:14px}
+.templateEdit input{background:white}
+.templateEdit button{padding:6px}
+.templateEdit .between>div{flex:none}
+@media(min-width:650px){#matches{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:920px){main #matches{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:390px){.selectMove{font-size:13px;padding:9px 6px}.selectMove span{min-width:25px;height:25px}#pickFooter button{padding:7px 9px}#modal:has(#matches){padding:12px}#modal #pickFooter{bottom:-11px}}
+/* Set editor */
+.set{grid-template-columns:28px minmax(38px,.7fr) repeat(2,minmax(70px,1.25fr)) 41px;gap:5px}
+.set:not(.muted){border-top:1px solid var(--line);padding:9px 0}
+.set>span{font-size:13px}
+.stepper{display:grid;grid-template-columns:1fr 1fr;gap:2px;min-width:0}
+.stepper input{grid-column:1/-1;margin:0;appearance:textfield;-moz-appearance:textfield;font-weight:700;min-height:40px;border-radius:10px 10px 4px 4px}
+.stepper input::-webkit-inner-spin-button,.stepper input::-webkit-outer-spin-button{appearance:none}
+.set .stepper button{font-size:19px;background:var(--pale);color:var(--blue);min-height:36px;padding:2px;border-radius:3px 3px 3px 9px;touch-action:manipulation}
+.set .stepper button:last-child{border-radius:3px 3px 9px 3px}
+#copyTools{display:flex;justify-content:space-between;align-items:center;gap:4px;border-radius:12px;background:#eef4fc;padding:2px 6px}
+#copyTools button{color:var(--blue);font-size:13px;padding:5px}
+#copyTools small{font-size:12px}
+@media(max-width:360px){.set{gap:3px;grid-template-columns:23px 40px repeat(2,minmax(64px,1fr)) 36px}.set>span{font-size:11px}}
+/* The dial is outside the scrollable workout so its position survives edits. */
+
+#restFloat{position:fixed;z-index:7;box-sizing:border-box;text-align:center;padding:5px 8px 5px 5px;box-shadow:0 8px 30px #0c1c4433;background:#192f5c;border-radius:48px 20px 20px 48px;color:white;user-select:none;-webkit-user-select:none}
+#restFloat:not([hidden]){display:grid;grid-template-columns:82px 100px;grid-template-rows:43px 39px;column-gap:6px}
+#restDial{grid-row:span 2;width:82px;height:82px;position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;cursor:grab;margin:auto;touch-action:none}
+#restDial svg{position:absolute;inset:0;transform:rotate(-90deg);fill:none;stroke:#3c5583;stroke-width:6}
+#arc{stroke:#78e5be;stroke-linecap:round;stroke-dasharray:100;transition:stroke-dashoffset .2s linear}
+#restDial strong{font-size:24px;line-height:1.2}#restDial span{font-size:11px;color:#c8d9fa}
+.restButtons,.restConfig{display:flex;justify-content:space-between;align-items:center;gap:4px}
+.restButtons button{background:#304c80;padding:4px;flex:1;font-size:15px;min-height:40px}
+#skipRest{padding:2px;font-size:13px;color:#dce8ff;width:100%;min-height:36px}
+.restConfig{margin:20px 0}
+.restConfig button{background:var(--pale);color:var(--blue)}
+#toast{pointer-events:none}
+body:has(#restFloat:not([hidden])) header{visibility:hidden}
+@media(max-width:360px){#restFloat:not([hidden]){grid-template-columns:74px 88px;grid-template-rows:40px 34px}#restDial{width:74px;height:74px}#restDial strong{font-size:22px}}

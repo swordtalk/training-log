@@ -1,0 +1,50 @@
+{
+  "format": "training-plan",
+  "version": 1,
+  "title": "三日计划 · 格式示例",
+  "weeks": 1,
+  "sessions": [
+    {
+      "week": 1,
+      "day": 1,
+      "title": "胸部",
+      "items": [
+        {
+          "code": "barbell_bench_press",
+          "name": "杠铃卧推",
+          "sets": 3,
+          "reps": 8,
+          "restSeconds": 90
+        }
+      ]
+    },
+    {
+      "week": 1,
+      "day": 3,
+      "title": "背部",
+      "items": [
+        {
+          "code": "dumbbell_row",
+          "name": "哑铃划船",
+          "sets": 3,
+          "reps": 10,
+          "restSeconds": 90
+        }
+      ]
+    },
+    {
+      "week": 1,
+      "day": 5,
+      "title": "腿部",
+      "items": [
+        {
+          "code": "goblet_squat",
+          "name": "高脚杯深蹲",
+          "sets": 3,
+          "reps": 10,
+          "restSeconds": 90
+        }
+      ]
+    }
+  ]
+}

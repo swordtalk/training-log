@@ -1,0 +1,11 @@
+/data/
+/out/
+.env
+*.jks
+*.keystore
+*.apk
+*.exe
+__pycache__/
+*.key
+*.log
+*.pem
